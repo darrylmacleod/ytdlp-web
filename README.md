@@ -1,6 +1,6 @@
 # yt-dlp Web
 
-A small web page for downloading YouTube videos (and anything else
+A small web app for downloading YouTube videos (and anything else
 [yt-dlp](https://github.com/yt-dlp/yt-dlp) supports) on your own computer.
 
 Paste a link, look at the title and thumbnail, choose **Video**, **Audio only**
