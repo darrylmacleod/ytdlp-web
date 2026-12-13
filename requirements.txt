@@ -1,0 +1,4 @@
+# yt-dlp with its recommended extras (yt-dlp-ejs for YouTube challenges,
+# curl_cffi, mutagen for cover art, websockets, etc.)
+yt-dlp[default]>=2026.12.12
+flask>=3.1

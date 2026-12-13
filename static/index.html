@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>yt-dlp Web</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23e5484d'/><path d='M16 7v13m-6-6 6 6 6-6M9 25h14' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M16 7v13m-6-6 6 6 6-6M9 25h14"/></svg>
+      <span>yt-dlp Web</span>
+    </div>
+    <div class="status" id="status"></div>
+  </header>
+
+  <main>
+    <div id="banner" class="banner" hidden></div>
+
+    <!-- 1. Link -->
+    <section class="card">
+      <form id="url-form" class="url-row" autocomplete="off">
+        <label for="url" class="sr-only">Video or playlist link</label>
+        <input id="url" type="url" placeholder="Paste a YouTube link (or any site yt-dlp supports)" required>
+        <button type="button" id="paste-btn" class="btn ghost" title="Paste from clipboard">Paste</button>
+        <button type="submit" id="fetch-btn" class="btn primary">Get video</button>
+      </form>
+      <p class="hint">Tip: you can also drop a link anywhere on this page.</p>
+    </section>
+
+    <!-- 2. Info + options -->
+    <section class="card" id="info-card" hidden>
+      <div class="info">
+        <div class="thumb-wrap">
+          <img id="info-thumb" alt="" referrerpolicy="no-referrer">
+          <span id="info-duration" class="badge"></span>
+        </div>
+        <div class="info-text">
+          <h2 id="info-title"></h2>
+          <p id="info-meta" class="muted"></p>
+          <label id="playlist-toggle" class="check" hidden>
+            <input type="checkbox" id="playlist-check">
+            <span id="playlist-label">Download the whole playlist</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button role="tab" class="tab active" data-mode="video" aria-selected="true">Video</button>
+        <button role="tab" class="tab" data-mode="audio" aria-selected="false">Audio only</button>
+        <button role="tab" class="tab" data-mode="custom" aria-selected="false" id="custom-tab">Pick a format</button>
+      </div>
+
+      <!-- Video -->
+      <div class="panel" data-panel="video">
+        <div class="field">
+          <span class="field-label">Quality</span>
+          <div class="chips" id="quality-chips"></div>
+        </div>
+        <div class="field">
+          <span class="field-label">File type</span>
+          <div class="options">
+            <label class="option">
+              <input type="radio" name="compat" value="mp4" checked>
+              <span><strong>MP4, plays everywhere</strong><small>H.264 video with AAC audio. On YouTube H.264 usually stops at 1080p.</small></span>
+            </label>
+            <label class="option">
+              <input type="radio" name="compat" value="best">
+              <span><strong>Best quality</strong><small>Newer codecs (VP9 or AV1) for 1440p, 4K and HDR. Saved as MP4 when it fits, otherwise MKV.</small></span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Audio -->
+      <div class="panel" data-panel="audio" hidden>
+        <div class="field">
+          <span class="field-label">Format</span>
+          <div class="chips" id="audio-chips">
+            <button type="button" class="chip active" data-value="mp3">MP3</button>
+            <button type="button" class="chip" data-value="m4a">M4A (AAC)</button>
+            <button type="button" class="chip" data-value="opus">Opus</button>
+            <button type="button" class="chip" data-value="flac">FLAC</button>
+            <button type="button" class="chip" data-value="wav">WAV</button>
+            <button type="button" class="chip" data-value="best">Original (no conversion)</button>
+          </div>
+        </div>
+        <div class="field" id="mp3-quality-field">
+          <span class="field-label">MP3 quality</span>
+          <select id="mp3-quality">
+            <option value="0">Best variable bitrate (V0, about 245 kbps)</option>
+            <option value="320">320 kbps</option>
+            <option value="256">256 kbps</option>
+            <option value="192" selected>192 kbps</option>
+            <option value="128">128 kbps</option>
+          </select>
+        </div>
+        <p class="hint" id="audio-hint">YouTube's audio is already compressed (usually Opus around 130 kbps), so converting it to a lossless or higher-bitrate format won't add quality.</p>
+      </div>
+
+      <!-- Custom -->
+      <div class="panel" data-panel="custom" hidden>
+        <div class="table-tools">
+          <div class="chips small" id="format-filter">
+            <button type="button" class="chip active" data-value="all">All</button>
+            <button type="button" class="chip" data-value="video">Video</button>
+            <button type="button" class="chip" data-value="audio">Audio</button>
+          </div>
+          <label class="check"><input type="checkbox" id="add-audio" checked> Add the best audio to video-only formats</label>
+        </div>
+        <div class="table-wrap">
+          <table class="formats">
+            <thead><tr><th></th><th>ID</th><th>Type</th><th>Resolution</th><th>FPS</th><th>Codecs</th><th>Bitrate</th><th>Size</th><th>Note</th></tr></thead>
+            <tbody id="format-rows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <details class="extras" id="extras">
+        <summary>More options</summary>
+        <div class="extras-grid">
+          <label class="check"><input type="checkbox" id="opt-metadata" checked> Embed title, artist and chapters</label>
+          <label class="check"><input type="checkbox" id="opt-thumbnail" checked> Embed thumbnail as cover art</label>
+          <label class="check" id="subs-row"><input type="checkbox" id="opt-subs"> Subtitles
+            <input type="text" id="opt-sub-langs" value="en.*,en" size="10" title="Language codes, comma separated. en.* matches every English variant." aria-label="Subtitle languages">
+          </label>
+          <label class="check"><input type="checkbox" id="opt-sponsor"> Cut out sponsor segments (SponsorBlock)</label>
+          <div class="trim" id="trim-row">
+            <span>Only download from</span>
+            <input type="text" id="opt-start" placeholder="0:00" size="7" aria-label="Start time">
+            <span>to</span>
+            <input type="text" id="opt-end" placeholder="end" size="7" aria-label="End time">
+          </div>
+        </div>
+        <p class="hint" id="ffmpeg-note" hidden>Some options are off because ffmpeg was not found.</p>
+      </details>
+
+      <div class="actions">
+        <span id="choice-summary" class="muted"></span>
+        <button type="button" id="download-btn" class="btn primary big">Download</button>
+      </div>
+    </section>
+
+    <!-- 3. Downloads -->
+    <section class="card" id="jobs-card">
+      <div class="jobs-head">
+        <h3>Downloads</h3>
+        <div>
+          <button type="button" class="btn ghost small" id="open-folder-btn">Open folder</button>
+          <button type="button" class="btn ghost small" id="clear-btn">Clear finished</button>
+        </div>
+      </div>
+      <p class="muted empty" id="jobs-empty">Nothing yet. Finished files are saved in <code id="download-dir"></code>.</p>
+      <ul class="jobs" id="jobs"></ul>
+    </section>
+  </main>
+
+  <template id="job-template">
+    <li class="job">
+      <img class="job-thumb" alt="" referrerpolicy="no-referrer">
+      <div class="job-body">
+        <div class="job-title"></div>
+        <div class="job-label muted"></div>
+        <div class="bar"><div class="bar-fill"></div></div>
+        <div class="job-stats muted"></div>
+        <div class="job-error"></div>
+        <details class="job-warnings"><summary></summary><ul></ul></details>
+        <div class="job-files"></div>
+      </div>
+      <div class="job-actions"></div>
+    </li>
+  </template>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
